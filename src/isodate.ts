@@ -39,7 +39,7 @@ function civilFromDays(z: number): [number, number, number] {
 }
 
 const RE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(?:([+-])(\d{2}):?(\d{2})(?::?(\d{2})(?:\.(\d{1,6}))?)?)?)?$/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d{1,6}))?(?:([+-])(\d{2}):?(\d{2})(?::?(\d{2})(?:\.(\d{1,6}))?)?)?)?$/;
 
 /** Python `_parse_dt`: fromisoformat after replacing "Z"; naive values are UTC. */
 export function parseDt(value: string, dateOnlyTime = "T00:00:00+00:00"): PyDateTime {

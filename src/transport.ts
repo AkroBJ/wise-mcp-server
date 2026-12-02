@@ -71,8 +71,8 @@ export class PyStdioServerTransport implements Transport {
 
   send(message: JSONRPCMessage): Promise<void> {
     return new Promise((resolve) => {
-      // Serialised like the Python SDK: compact, UTF-8, floats keep their ".0".
-      if (this.stdout.write(pyJsonDumps(message, { separators: [",", ":"], ensureAscii: false }) + "\n")) resolve();
+      // Serialised like the Python SDK (pydantic model_dump_json): compact, UTF-8, ryu floats.
+      if (this.stdout.write(pyJsonDumps(message, { separators: [",", ":"], ensureAscii: false, floatStyle: "ryu" }) + "\n")) resolve();
       else this.stdout.once("drain", resolve);
     });
   }

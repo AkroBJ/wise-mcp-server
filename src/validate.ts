@@ -185,6 +185,9 @@ function validateBool(value: unknown, loc: (string | number)[]): boolean {
   if (n !== undefined) {
     if (n === 1) return true;
     if (n === 0) return false;
+    // pydantic: an int other than 0/1 cannot be interpreted; a float is the wrong type.
+    const isFloat = value instanceof PyFloat || !Number.isInteger(n);
+    if (isFloat) throw err("bool_type", loc, "Input should be a valid boolean", value);
     throw err("bool_parsing", loc, "Input should be a valid boolean, unable to interpret input", value);
   }
   if (typeof value === "string") {

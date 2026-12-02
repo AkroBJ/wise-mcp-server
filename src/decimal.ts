@@ -36,7 +36,9 @@ export class Decimal {
       const neg = sp[1] === "-";
       const kind = sp[2].toLowerCase();
       if ((kind === "inf" || kind === "infinity") && sp[3]) throw new InvalidOperation(raw);
-      return new Decimal(neg, 0n, 0, kind.startsWith("inf") ? "inf" : (kind as Special));
+      // NaN keeps its diagnostic payload ("NaN12"), without leading zeros.
+      const payload = sp[3] ? BigInt(sp[3]) : 0n;
+      return new Decimal(neg, payload, 0, kind.startsWith("inf") ? "inf" : (kind as Special));
     }
     throw new InvalidOperation(raw);
   }
@@ -102,8 +104,9 @@ export class Decimal {
   toString(): string {
     const sign = this.negative ? "-" : "";
     if (this.special === "inf") return `${sign}Infinity`;
-    if (this.special === "nan") return `${sign}NaN`;
-    if (this.special === "snan") return `${sign}sNaN`;
+    const payload = this.coeff > 0n ? this.coeff.toString() : "";
+    if (this.special === "nan") return `${sign}NaN${payload}`;
+    if (this.special === "snan") return `${sign}sNaN${payload}`;
     const c = this.coeff.toString();
     const e = this.exp;
     const adjusted = e + c.length - 1;

@@ -174,7 +174,8 @@ export interface DumpOptions {
   sortKeys?: boolean;
   separators?: [string, string];
   ensureAscii?: boolean;
-  /** pydantic `to_json(fallback=str)` style: non-ASCII kept, floats as Python repr. */
+  /** "repr" (Python json module, default) or "ryu" (pydantic-core / serde_json). */
+  floatStyle?: "repr" | "ryu";
 }
 
 /** Python `json.dumps` for JSON-like values (PyFloat aware). */
@@ -182,12 +183,13 @@ export function pyJsonDumps(v: unknown, opts: DumpOptions = {}): string {
   const indent = opts.indent;
   const ensureAscii = opts.ensureAscii ?? true;
   const [itemSep, keySep] = opts.separators ?? (indent !== undefined ? [",", ": "] : [", ", ": "]);
+  const fmtFloat = opts.floatStyle === "ryu" ? floatRyu : floatJson;
   const enc = (x: unknown, level: number): string => {
     if (x === null || x === undefined) return "null";
     if (x === true) return "true";
     if (x === false) return "false";
-    if (x instanceof PyFloat) return floatJson(x.value);
-    if (typeof x === "number") return Number.isInteger(x) && Math.abs(x) < 1e21 ? x.toFixed(0) : floatJson(x);
+    if (x instanceof PyFloat) return fmtFloat(x.value);
+    if (typeof x === "number") return Number.isInteger(x) && Math.abs(x) < 1e21 ? x.toFixed(0) : fmtFloat(x);
     if (typeof x === "bigint") return x.toString();
     if (typeof x === "string") return jsonString(x, ensureAscii);
     const nl = indent !== undefined ? "\n" + " ".repeat(indent * (level + 1)) : "";
@@ -216,9 +218,32 @@ function floatJson(n: number): string {
   return floatRepr(n);
 }
 
+/**
+ * Float formatting of pydantic-core's JSON serializer (serde_json / ryu "pretty" output):
+ * `0.00001`, `4.2e-8`, `1e16`, `1000000000000000.0`. Python's json module uses repr instead.
+ */
+export function floatRyu(n: number): string {
+  if (!Number.isFinite(n)) return "null";
+  if (n === 0) return Object.is(n, -0) ? "-0.0" : "0.0";
+  const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(n.toExponential());
+  if (!m) return String(n);
+  const sign = m[1];
+  const digits = m[2] + (m[3] ?? "");
+  const length = digits.length;
+  const kk = parseInt(m[4], 10) + 1; // 10^(kk-1) <= |n| < 10^kk
+  const k = kk - length;
+  if (k >= 0 && kk <= 16) return `${sign}${digits}${"0".repeat(k)}.0`;
+  if (kk > 0 && kk <= 16) return `${sign}${digits.slice(0, kk)}.${digits.slice(kk)}`;
+  if (kk > -5 && kk <= 0) return `${sign}0.${"0".repeat(-kk)}${digits}`;
+  const exp = kk - 1;
+  const e = exp >= 0 ? `+${exp}` : String(exp);
+  if (length === 1) return `${sign}${digits}e${e}`;
+  return `${sign}${digits[0]}.${digits.slice(1)}e${e}`;
+}
+
 /** pydantic_core.to_json(value, indent=2): what the Python SDK puts in a tool's text content. */
 export function pydanticToJsonIndent2(v: unknown): string {
-  return pyJsonDumps(v, { indent: 2, ensureAscii: false });
+  return pyJsonDumps(v, { indent: 2, ensureAscii: false, floatStyle: "ryu" });
 }
 
 /**
