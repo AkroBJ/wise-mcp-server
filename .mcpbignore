@@ -1,0 +1,27 @@
+# Version control and tooling
+.git
+.github
+.gitignore
+.gitattributes
+
+# Environment / secrets - NEVER INCLUDE
+.env
+.env.example
+*.pem
+*.key
+audit.jsonl
+daily-spend.json
+
+# Dependencies and sources (dist/ contains the bundle)
+node_modules
+src
+
+# Documentation (except README)
+docs
+*.md
+!README.md
+
+# Release output
+*.mcpb
+SHA256SUMS.txt
+.mcpbignore

@@ -1,0 +1,67 @@
+{
+  "name": "@akrodyn/wise-mcp-server",
+  "version": "1.0.0",
+  "description": "Secure, scope-gated MCP server for the Wise (wise.com) API. TypeScript port of wise-mcp 0.2.0 with identical behaviour, maintained by Akrodyn GmbH.",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "wise-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc && npm run postbuild",
+    "postbuild": "node -e \"require('fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}, null, 2)+'\\n'); console.log('Created dist/package.json')\"",
+    "start": "node dist/index.js",
+    "test": "vitest",
+    "type-check": "tsc --noEmit",
+    "clean": "node -e \"const fs=require('fs'); if(fs.existsSync('dist')){fs.rmSync('dist',{recursive:true}); console.log('Cleaned dist/')}\"",
+    "prebuild": "npm run clean",
+    "bundle:mcpb": "node scripts/bundle-mcpb.js",
+    "copy:bundle": "node -e \"const fs=require('fs'); const path=require('path'); function copyDir(src,dest){fs.mkdirSync(dest,{recursive:true});fs.readdirSync(src).forEach(f=>{const s=path.join(src,f);const d=path.join(dest,f);fs.statSync(s).isDirectory()?copyDir(s,d):fs.copyFileSync(s,d)})} const rootDist=path.join(__dirname,'..','dist'); if(fs.existsSync(rootDist))fs.rmSync(rootDist,{recursive:true}); copyDir('dist',rootDist); console.log('Copied dist/ to root for MCPB bundling')\"",
+    "pack:mcpb": "npm run build && npm run bundle:mcpb && npm run copy:bundle && cd .. && mcpb pack",
+    "validate:mcpb": "cd .. && mcpb validate manifest.json",
+    "prepublishOnly": "npm run build"
+  },
+  "author": {
+    "name": "Akrodyn GmbH",
+    "email": "info@akrodyn.com",
+    "url": "https://akrodyn.com"
+  },
+  "contributors": [
+    {
+      "name": "Nathan Jacas",
+      "email": "jacas.nathan@gmail.com",
+      "url": "https://github.com/NathanJ60/wise-mcp"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AkroBJ/wise-mcp-server.git"
+  },
+  "keywords": [
+    "mcp",
+    "wise",
+    "transferwise",
+    "model-context-protocol",
+    "claude",
+    "payments",
+    "accounting"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.5.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

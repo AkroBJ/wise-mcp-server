@@ -1,0 +1,26 @@
+# Dependencies and build output
+node_modules/
+src/dist/
+/dist/
+
+# Release output
+*.mcpb
+SHA256SUMS.txt
+
+# Secrets and local state - NEVER COMMIT
+.env
+src/.env
+*.pem
+*.key
+audit.jsonl
+daily-spend.json
+
+# Test artefacts
+src/testing/.venv/
+src/testing/ab-artifacts/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
