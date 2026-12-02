@@ -143,6 +143,10 @@ npm run build && npm run bundle:mcpb && npm run copy:bundle
 cd .. && npx @anthropic-ai/mcpb pack . wise-mcp-server-1.0.0.mcpb
 ```
 
+The server runs on Node >= 20 (Claude Desktop ships its own Node). The test suite uses vitest 5,
+which needs Node >= 22.12; `node src/scripts/smoke-runtime.mjs dist/index.js` checks the built
+bundle on any Node version without dependencies.
+
 A/B tests against the Python reference (needs Python 3.12 with wise-mcp 0.2.0 installed):
 
 ```bash

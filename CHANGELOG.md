@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Node 20: Python-compatible number parsing (`10.0` stays a float) relied on JSON.parse source
+  text access, which only exists from Node 21. It is now done by an own strict JSON parser, so
+  validation messages and request bodies are identical on every supported Node version.
+
+### Changed
+
+- CI: unit tests on Node 22 and 24 (vitest 5 needs Node >= 22.12); new runtime job runs the
+  shipped bundle with `scripts/smoke-runtime.mjs` on Node 20, 22 and 24 (Linux, macOS, Windows).
+
 ## [1.0.0] - 2026-12-02
 
 First release of the TypeScript edition, maintained by Akrodyn GmbH.

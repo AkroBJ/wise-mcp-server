@@ -10,12 +10,13 @@ permissions:
 
 jobs:
   test:
+    # vitest 5 needs Node >= 22.12; the runtime itself supports Node >= 20 (job "runtime").
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        node: ["20", "22"]
+        node: ["22", "24"]
     defaults:
       run:
         working-directory: src
@@ -33,6 +34,31 @@ jobs:
         run: |
           npm run build && npm run bundle:mcpb && npm run copy:bundle
           npx vitest run testing/bundle-smoke.test.ts
+
+  runtime:
+    # The shipped bundle on every supported Node version, without test framework dependencies.
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ["20", "22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - name: Build the bundle (Node 22)
+        working-directory: src
+        run: npm ci && npm run build && npm run bundle:mcpb && npm run copy:bundle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Smoke test on Node ${{ matrix.node }}
+        run: node src/scripts/smoke-runtime.mjs dist/index.js
 
   ab:
     # A/B against the Python reference (wise-mcp 0.2.0). Set the repository variable

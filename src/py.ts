@@ -247,16 +247,139 @@ export function pydanticToJsonIndent2(v: unknown): string {
 }
 
 /**
- * JSON.parse that keeps Python's int/float distinction: number literals with a fraction or an
+ * JSON parser that keeps Python's int/float distinction: number literals with a fraction or an
  * exponent become `PyFloat` (Python's json module returns float for those, int otherwise).
+ *
+ * A small recursive-descent parser with the strictness of JSON.parse. JSON.parse's source-text
+ * access (reviver `context.source`) would do the same but needs Node >= 21; this runs on every
+ * supported Node version with identical results.
  */
 export function parseJsonPy(text: string): unknown {
-  return JSON.parse(text, function reviver(this: unknown, _key: string, value: unknown, ctx?: { source?: string }) {
-    if (typeof value === "number" && ctx?.source !== undefined && /[.eE]/.test(ctx.source)) {
-      return new PyFloat(value);
+  let i = 0;
+  const n = text.length;
+  const fail = (): never => {
+    throw new SyntaxError(`Unexpected token in JSON at position ${i}`);
+  };
+  const ws = () => {
+    while (i < n) {
+      const c = text.charCodeAt(i);
+      if (c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09) i++;
+      else break;
     }
-    return value;
-  } as (this: unknown, key: string, value: unknown) => unknown);
+  };
+  const NUM = /-?(?:0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/y;
+  const parseString = (): string => {
+    i++; // opening quote
+    let out = "";
+    let start = i;
+    for (;;) {
+      if (i >= n) fail();
+      const c = text.charCodeAt(i);
+      if (c === 0x22) {
+        out += text.slice(start, i);
+        i++;
+        return out;
+      }
+      if (c < 0x20) fail();
+      if (c === 0x5c) {
+        out += text.slice(start, i);
+        const e = text[i + 1];
+        const simple: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+        if (e !== undefined && e in simple) {
+          out += simple[e];
+          i += 2;
+        } else if (e === "u") {
+          const hex = text.slice(i + 2, i + 6);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail();
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 6;
+        } else fail();
+        start = i;
+        continue;
+      }
+      i++;
+    }
+  };
+  const value = (depth: number): unknown => {
+    if (depth > 10000) fail();
+    ws();
+    const c = text[i];
+    if (c === "{") {
+      i++;
+      const obj: Record<string, unknown> = {};
+      ws();
+      if (text[i] === "}") {
+        i++;
+        return obj;
+      }
+      for (;;) {
+        ws();
+        if (text[i] !== '"') fail();
+        const key = parseString();
+        ws();
+        if (text[i] !== ":") fail();
+        i++;
+        const v = value(depth + 1);
+        if (key === "__proto__") Object.defineProperty(obj, key, { value: v, enumerable: true, writable: true, configurable: true });
+        else obj[key] = v;
+        ws();
+        if (text[i] === ",") {
+          i++;
+          continue;
+        }
+        if (text[i] === "}") {
+          i++;
+          return obj;
+        }
+        fail();
+      }
+    }
+    if (c === "[") {
+      i++;
+      const arr: unknown[] = [];
+      ws();
+      if (text[i] === "]") {
+        i++;
+        return arr;
+      }
+      for (;;) {
+        arr.push(value(depth + 1));
+        ws();
+        if (text[i] === ",") {
+          i++;
+          continue;
+        }
+        if (text[i] === "]") {
+          i++;
+          return arr;
+        }
+        fail();
+      }
+    }
+    if (c === '"') return parseString();
+    if (text.startsWith("true", i)) {
+      i += 4;
+      return true;
+    }
+    if (text.startsWith("false", i)) {
+      i += 5;
+      return false;
+    }
+    if (text.startsWith("null", i)) {
+      i += 4;
+      return null;
+    }
+    NUM.lastIndex = i;
+    const m = NUM.exec(text);
+    if (!m || m.index !== i) fail();
+    i += m![0].length;
+    const num = Number(m![0]);
+    return m![1] !== undefined || m![2] !== undefined ? new PyFloat(num) : num;
+  };
+  const result = value(0);
+  ws();
+  if (i !== n) fail();
+  return result;
 }
 
 /** Deep copy that keeps PyFloat instances. */
