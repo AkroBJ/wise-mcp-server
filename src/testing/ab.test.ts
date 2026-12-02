@@ -29,7 +29,8 @@ import { BAD_CONFIGS, CONFIG_VARIANTS, SCENARIOS, type Scenario } from "./ab/sce
 
 const PY = process.env["WISE_AB_PYTHON"];
 const HERE = import.meta.dirname;
-const DIST = path.join(HERE, "..", "dist");
+/** Unbundled build used by the harness (dist/ may hold the single-file MCPB bundle). */
+const DIST = path.join(HERE, "..", ".ab-build");
 const TOKEN = "tok-SECRET-123";
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/g;
 // A random UUID may contain 7+ consecutive digits, which the audit redaction masks ("d***2052-...").
@@ -222,7 +223,10 @@ function firstDiff(a: unknown, b: unknown, p = "$"): string | null {
 
 describe.skipIf(!PY)("A/B: Python reference vs TypeScript port", () => {
   beforeAll(async () => {
-    if (!fs.existsSync(path.join(DIST, "server.js"))) throw new Error("run `npm run build` first (unbundled dist/ needed)");
+    const tsc = spawnSync(process.execPath, [path.join(HERE, "..", "node_modules", "typescript", "bin", "tsc"), "-p", path.join(HERE, ".."), "--outDir", DIST], {
+      encoding: "utf-8",
+    });
+    if (tsc.status !== 0) throw new Error(`tsc failed:\n${tsc.stdout}${tsc.stderr}`);
     started = Date.now();
     shared = fs.mkdtempSync(path.join(os.tmpdir(), "ab-shared-"));
     const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });

@@ -1,0 +1,120 @@
+{
+  "manifest_version": "0.3",
+  "name": "wise-mcp-server",
+  "display_name": "Wise",
+  "version": "1.0.0",
+  "description": "Connect Claude to your Wise account: balances, activities, statements, recipients, quotes and transfer drafts. Scope-gated, read-only by default, every write audited. Maintained by Akrodyn GmbH; TypeScript port of wise-mcp.",
+  "long_description": "Secure, scope-gated MCP server for the Wise (wise.com) API, a feature-for-feature TypeScript port of wise-mcp 0.2.0 (Python), verified against it with A/B tests. Read access is always on; every write capability is an explicit scope. The defaults of this extension allow drafting payments only: recipients, quotes and UNFUNDED transfers that a human pays in the Wise app. Funding, batch payments, balance moves, invoices and webhooks are denied unless you change the scopes below. Money movements, if enabled, need a two-step confirmation and respect local amount caps. Unofficial; not affiliated with Wise.",
+  "author": {
+    "name": "Akrodyn GmbH",
+    "email": "info@akrodyn.com",
+    "url": "https://akrodyn.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AkroBJ/wise-mcp-server"
+  },
+  "homepage": "https://github.com/AkroBJ/wise-mcp-server",
+  "support": "https://github.com/AkroBJ/wise-mcp-server/issues",
+  "license": "MIT",
+  "keywords": ["wise", "transferwise", "payments", "accounting", "multi-currency"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "WISE_API_TOKEN": "${user_config.api_token}",
+        "WISE_ENABLE": "${user_config.enable}",
+        "WISE_DENY": "${user_config.deny}",
+        "WISE_READ_ONLY": "${user_config.read_only}",
+        "WISE_ALLOWED_PROFILE_IDS": "${user_config.allowed_profile_ids}",
+        "WISE_ALLOWED_RECIPIENT_IDS": "${user_config.allowed_recipient_ids}",
+        "WISE_MAX_AMOUNT_PER_TX": "${user_config.max_amount_per_tx}",
+        "WISE_MAX_AMOUNT_PER_DAY": "${user_config.max_amount_per_day}",
+        "WISE_SCA_PRIVATE_KEY_PATH": "${user_config.sca_private_key_path}",
+        "WISE_SANDBOX": "${user_config.sandbox}"
+      }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "Wise API token",
+      "description": "Personal API token from your Wise (business) account: Settings > API tokens. 'Read only' is enough for reading; drafting transfers needs 'Full access'.",
+      "sensitive": true,
+      "required": true
+    },
+    "enable": {
+      "type": "string",
+      "title": "Enabled write scopes",
+      "description": "Comma-separated: invoices, webhooks, recipients, quotes, transfers (unfunded drafts), transfer_funding, batch_transfers, balance_moves. Read is always on.",
+      "default": "recipients,quotes,transfers",
+      "required": false
+    },
+    "deny": {
+      "type": "string",
+      "title": "Denied scopes (always win)",
+      "description": "Comma-separated scopes that can never be used, even if enabled. '*' denies every write scope. Denying transfers also denies transfer_funding and batch_transfers.",
+      "default": "transfer_funding,batch_transfers,balance_moves,invoices,webhooks",
+      "required": false
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only mode",
+      "description": "Turns every write scope off, whatever the settings above say.",
+      "default": false,
+      "required": false
+    },
+    "allowed_profile_ids": {
+      "type": "string",
+      "title": "Allowed profile ids",
+      "description": "Comma-separated Wise profile ids the server may use (e.g. your business profile). Empty = all profiles of the token.",
+      "default": "",
+      "required": false
+    },
+    "allowed_recipient_ids": {
+      "type": "string",
+      "title": "Allowed recipient ids",
+      "description": "Comma-separated recipient ids allowed in quotes and transfers. Empty = all.",
+      "default": "",
+      "required": false
+    },
+    "max_amount_per_tx": {
+      "type": "string",
+      "title": "Max amount per transfer",
+      "description": "Cap per transfer draft or money movement, e.g. CHF=5000,EUR=5000 (other currencies are then refused) or 500 (any currency). Empty = no cap.",
+      "default": "CHF=5000,EUR=5000",
+      "required": false
+    },
+    "max_amount_per_day": {
+      "type": "string",
+      "title": "Max amount per day",
+      "description": "Daily cap for money movements (only relevant if funding or balance moves are enabled), e.g. EUR=10000. Empty = no cap.",
+      "default": "",
+      "required": false
+    },
+    "sca_private_key_path": {
+      "type": "file",
+      "title": "SCA private key (optional)",
+      "description": "RSA private key (PEM) matching a public key uploaded in Wise, for SCA-protected endpoints such as balance statements.",
+      "default": "",
+      "required": false
+    },
+    "sandbox": {
+      "type": "boolean",
+      "title": "Use the Wise sandbox",
+      "description": "Talk to api.wise-sandbox.com (needs a sandbox token).",
+      "default": false,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

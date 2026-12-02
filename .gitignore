@@ -16,6 +16,7 @@ audit.jsonl
 daily-spend.json
 
 # Test artefacts
+src/.ab-build/
 src/testing/.venv/
 src/testing/ab-artifacts/
 
