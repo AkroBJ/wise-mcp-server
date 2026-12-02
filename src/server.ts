@@ -67,6 +67,7 @@ export function buildServer(settings: Settings, opts: AppOptions & { enforceScop
     return {
       content: [{ type: "text", text: pydanticToJsonIndent2(result) }],
       structuredContent: result as Record<string, unknown>,
+      isError: false,
     };
   };
 

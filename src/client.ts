@@ -20,7 +20,6 @@ import { Settings } from "./config.js";
 import { ConfigError, PolicyError, ScaRequiredError, WiseApiError } from "./errors.js";
 import { Policy, Route } from "./policy.js";
 import { PyFloat, floatRepr, isPlainObject, parseJsonPy, parsePyFloatStr, pyJsonDumps, pyOr, pySlice, pyStr } from "./py.js";
-import { REASON_PHRASES } from "./reason-phrases.js";
 import { redactText } from "./redact.js";
 import { SERVER_VERSION } from "./version.js";
 
@@ -280,7 +279,8 @@ export class WiseClient {
 
   private errorMessage(resp: Response, text: string): [string, unknown] {
     let code: unknown = null;
-    let message = REASON_PHRASES[resp.status] || "error";
+    // httpx reports the reason phrase the server sent on the status line (HTTP/1.1), as fetch does.
+    let message = resp.statusText || "error";
     let data: unknown = undefined;
     try {
       data = parseJsonPy(text);

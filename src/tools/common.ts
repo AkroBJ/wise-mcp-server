@@ -185,11 +185,11 @@ export interface RegisteredTool {
   scope: Scope;
   definition: ToolDefinition;
   annotations: {
-    title: string;
-    readOnlyHint: boolean;
     destructiveHint: boolean;
     idempotentHint: boolean;
     openWorldHint: boolean;
+    readOnlyHint: boolean;
+    title: string;
   };
   fn: ToolFn;
 }
@@ -229,12 +229,13 @@ export class Registrar {
       name,
       scope,
       definition,
+      // Key order as the Python server sends it on the wire.
       annotations: {
-        title: definition.title,
-        readOnlyHint: opts.readOnly,
         destructiveHint: opts.readOnly ? false : (opts.destructive ?? false),
         idempotentHint: opts.readOnly ? true : (opts.idempotent ?? false),
         openWorldHint: opts.openWorld ?? false,
+        readOnlyHint: opts.readOnly,
+        title: definition.title,
       },
       fn: wrapped,
     });

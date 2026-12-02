@@ -10,7 +10,7 @@ import process from "node:process";
 import type { Readable, Writable } from "node:stream";
 import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { JSONRPCMessageSchema, type JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
-import { parseJsonPy } from "./py.js";
+import { parseJsonPy, pyJsonDumps } from "./py.js";
 
 const MAX_BUFFER = 10 * 1024 * 1024;
 
@@ -71,7 +71,8 @@ export class PyStdioServerTransport implements Transport {
 
   send(message: JSONRPCMessage): Promise<void> {
     return new Promise((resolve) => {
-      if (this.stdout.write(JSON.stringify(message) + "\n")) resolve();
+      // Serialised like the Python SDK: compact, UTF-8, floats keep their ".0".
+      if (this.stdout.write(pyJsonDumps(message, { separators: [",", ":"], ensureAscii: false }) + "\n")) resolve();
       else this.stdout.once("drain", resolve);
     });
   }
